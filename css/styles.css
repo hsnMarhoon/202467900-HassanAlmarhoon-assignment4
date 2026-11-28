@@ -719,3 +719,100 @@ body.dark-mode .repo-controls select {
     color: #eee;
     border-color: #444;
 }
+
+/* ============================================
+   LANGUAGE CHART
+   ============================================ */
+
+.lang-chart {
+    margin-bottom: 30px;
+    padding: 20px;
+    background: var(--bg-light);
+    border: 1px solid var(--border-light);
+    border-radius: 12px;
+}
+
+.lang-chart h2 {
+    margin: 0 0 4px;
+    font-size: 1.3rem;
+}
+
+.lang-hint {
+    margin: 0 0 15px;
+    color: var(--text-light);
+    font-size: 0.9rem;
+}
+
+.lang-bars {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.lang-row {
+    display: grid;
+    grid-template-columns: 110px 1fr 30px;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 10px;
+    background: transparent;
+    border: 2px solid transparent;
+    border-radius: 8px;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s;
+}
+
+.lang-row:hover {
+    background: rgba(128, 128, 128, 0.12);
+}
+
+.lang-row:focus-visible,
+.lang-row.active {
+    border-color: var(--primary-color);
+    outline: none;
+}
+
+.lang-name {
+    font-weight: 600;
+}
+
+.lang-track {
+    height: 14px;
+    background: rgba(128, 128, 128, 0.2);
+    border-radius: 7px;
+    overflow: hidden;
+}
+
+.lang-fill {
+    display: block;
+    width: 0;
+    height: 100%;
+    border-radius: 7px;
+    transition: width 0.7s ease-out;
+}
+
+.lang-count {
+    text-align: right;
+    font-weight: 600;
+}
+
+@media (max-width: 480px) {
+    .lang-row {
+        grid-template-columns: 80px 1fr 24px;
+        gap: 8px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lang-fill {
+        transition: none;
+    }
+}
+
+body.dark-mode .lang-chart {
+    background: #2a2a3c;   /* match your dark card colour */
+    border-color: #444;
+}

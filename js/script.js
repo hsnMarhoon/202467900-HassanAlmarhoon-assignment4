@@ -81,6 +81,109 @@ function populateLanguageFilter(repos) {
 }
 
 /**
+ * Pick a stable colour for a language name (same name -> same colour every time)
+ */
+function languageColor(lang) {
+    let hue = 0;
+    for (const ch of lang) {
+        hue = (hue * 31 + ch.charCodeAt(0)) % 360;
+    }
+    return `hsl(${hue}, 65%, 50%)`;
+}
+
+/**
+ * Build the language breakdown: one clickable bar per language,
+ * sized by how many repositories use it.
+ */
+function renderLanguageChart(repos) {
+    const chart = document.getElementById('lang-chart');
+    const container = document.getElementById('lang-bars');
+
+    // Count repositories per language (repos with no language are skipped)
+    const counts = {};
+    repos.forEach(repo => {
+        if (repo.language) {
+            counts[repo.language] = (counts[repo.language] || 0) + 1;
+        }
+    });
+
+    // Most-used first; ties sorted alphabetically
+    const entries = Object.entries(counts)
+        .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+
+    container.innerHTML = '';
+
+    if (entries.length === 0) {
+        chart.hidden = true;
+        return;
+    }
+
+    const max = entries[0][1];
+
+    entries.forEach(([lang, count]) => {
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.className = 'lang-row';
+        row.dataset.lang = lang;
+        row.setAttribute('aria-pressed', 'false');
+        row.setAttribute('aria-label',
+            `${lang}: ${count} ${count === 1 ? 'repository' : 'repositories'}. Click to filter.`);
+
+        const name = document.createElement('span');
+        name.className = 'lang-name';
+        name.textContent = lang;
+
+        const track = document.createElement('span');
+        track.className = 'lang-track';
+
+        const fill = document.createElement('span');
+        fill.className = 'lang-fill';
+        fill.style.background = languageColor(lang);
+        fill.dataset.width = `${(count / max) * 100}%`; // applied after insert so it can animate
+        track.appendChild(fill);
+
+        const total = document.createElement('span');
+        total.className = 'lang-count';
+        total.textContent = count;
+
+        row.append(name, track, total);
+        row.addEventListener('click', () => toggleLanguageFilter(lang));
+        container.appendChild(row);
+    });
+
+    chart.hidden = false;
+
+    // Two frames later the bars exist at width 0, so setting the width triggers the CSS transition
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+        container.querySelectorAll('.lang-fill').forEach(fill => {
+            fill.style.width = fill.dataset.width;
+        });
+    }));
+}
+
+/**
+ * Clicking a bar selects that language in the dropdown;
+ * clicking the active bar again clears the filter.
+ */
+function toggleLanguageFilter(lang) {
+    const select = document.getElementById('repo-filter');
+    select.value = select.value === lang ? 'all' : lang;
+    renderRepos();
+}
+
+/**
+ * Highlight the bar that matches the current filter
+ * (keeps the chart and the dropdown in sync)
+ */
+function updateChartSelection(language) {
+    document.querySelectorAll('.lang-row').forEach(row => {
+        const active = row.dataset.lang === language;
+        row.classList.toggle('active', active);
+        row.setAttribute('aria-pressed', String(active));
+    });
+}
+
+/**
  * Step 1: filter by language. Step 2: sort the result. Step 3: render.
  */
 function renderRepos() {
@@ -97,6 +200,7 @@ function renderRepos() {
     visible.forEach(repo => list.appendChild(createRepoCard(repo)));
     count.textContent = `Showing ${visible.length} of ${allRepos.length}`;
 
+    updateChartSelection(language);
     // Edge case: a filter that matches nothing
     showRepoStatus(visible.length === 0 ? 'No repositories match this filter.' : '');
 }
@@ -159,6 +263,12 @@ async function loadRepos() {
                 throw new Error(`Request failed (${response.status}).`);
             }
 
+            allRepos = own;
+            populateLanguageFilter(allRepos);
+            renderLanguageChart(allRepos);          // ← new
+            document.getElementById('repo-controls').hidden = false;
+            renderRepos();
+
             repos = await response.json();
             cacheRepos(repos);   // only successful responses are cached
         }
@@ -174,7 +284,10 @@ async function loadRepos() {
         document.getElementById('repo-controls').hidden = false;
         renderRepos();
     } catch (err) {
-                document.getElementById('repo-controls').hidden = true;
+        document.getElementById('repo-controls').hidden = true;
+        document.getElementById('repo-controls').hidden = true;
+        document.getElementById('lang-chart').hidden = true;   // ← new
+        
         // Network failures throw a TypeError, so give those a friendly message too
         const msg = err instanceof TypeError
             ? 'Could not reach GitHub. Check your internet connection.'
